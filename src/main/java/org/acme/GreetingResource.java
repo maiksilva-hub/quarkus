@@ -3,9 +3,7 @@ package org.acme;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
-
-import java.awt.*;
-import java.util.ArrayList;
+import jakarta.ws.rs.core.Response;  // Import necessário para Response
 import java.util.List;
 
 @Path("/hello")
@@ -18,31 +16,43 @@ public class GreetingResource {
     }
 
     @GET
-    @Path("/GetAll")
+    @Path("/getAll")
     @Produces(MediaType.APPLICATION_JSON)
-    public List<MyEntity> GetAll(){
+    public List<MyEntity> getAll(){
         return MyEntity.listAll();
     }
 
     @GET
     @Path("{id}")
     @Produces(MediaType.APPLICATION_JSON)
-    public MyEntity GetById(PathParam("id") int id){
-        return MyEntity.findById(id);
+    public Response getById(@PathParam("id") int id){
+        var entity = MyEntity.findById(id);
+        if(entity == null)
+            return Response.status(Response.Status.NOT_FOUND).build();
+        return Response.ok(entity).build();
     }
 
     @POST
     @Transactional
     @Consumes(MediaType.APPLICATION_JSON)
-    public void insertEntity(MyEntity entity){
+    public Response insertEntity(MyEntity entity){
         MyEntity.persist(entity);
-
+        return Response.status(Response.Status.CREATED)
+                .entity(entity)
+                .build();
     }
 
     @DELETE
     @Path("{id}")
     @Transactional
-    public void delete(@Path("id") int id){
-        MyEntity.deleteById(id);
+    public Response delete(@PathParam("id") int id){
+        boolean deleted = MyEntity.deleteById(id);
+        if(deleted) {
+            return Response.noContent().build();
+        } else {
+            return Response.status(Response.Status.NOT_FOUND).build();
+        }
     }
+
+    // Se quiser ajuda para implementar update, só avisar!
 }
